@@ -124,7 +124,7 @@ nav a:hover {
     background: linear-gradient(45deg, #1f7a1f, #08350f);
     color: #fff;
     text-align: center;
-    padding: 80px 20px; /* Reduced padding */
+    padding: 80px 20px 90px;
     border-radius: 0 0 50% 50% / 10%;
     position: relative;
 }
@@ -139,97 +139,46 @@ nav a:hover {
     margin-bottom: 30px;
 }
 
-#hero .btn {
-    display: inline-block;
-    background-color: #fca311;
-    color: white;
-    padding: 10px 30px;
-    text-decoration: none;
-    border-radius: 30px;
-    font-weight: bold;
-    transition: background-color 0.3s, transform 0.3s;
-}
-
-#hero .btn:hover {
-    background-color: #fff;
-    color: #1f7a1f;
-    transform: translateY(-5px);
-}
-
-/* Our Application Features section styles */
-#features {
-    background-color: #fff;
-    padding: 60px 20px;
-    text-align: center;
-}
-
-#features h2 {
-    font-size: 36px;
-    margin-bottom: 40px;
-    color: #1f7a1f;
-}
-
-.feature-item {
+.hero-cta {
     display: flex;
-    flex-direction: column;
+    justify-content: center;
     align-items: center;
-    padding: 20px;
-    margin: 10px;
-    background: linear-gradient(135deg, #218021, #08350f);
-    color: #fff;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+}
+
+.download-badge-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
     border-radius: 10px;
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-    transition: transform 0.3s;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+    cursor: pointer;
 }
 
-.feature-item:hover {
-    transform: scale(1.05);
+.download-badge-link:hover {
+    transform: translateY(-4px) scale(1.04);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
 }
 
-.feature-icon {
-    font-size: 50px;
-    margin-bottom: 20px;
-    color: #fca311;
+.download-badge-link:active {
+    transform: translateY(-1px) scale(0.99);
 }
 
-.feature-item h3 {
-    font-size: 24px;
-    margin-bottom: 10px;
-}
-
-.feature-item p {
-    font-size: 16px;
-}
-
-/* Testimonials section styles */
-#testimonials {
-    background: linear-gradient(135deg, #218021, #08350f);
-    color: #fff;
-    padding: 60px 20px;
-    text-align: center;
-    border-radius: 50% 50% 0 0 / 10%;
-}
-
-#testimonials h2 {
-    font-size: 36px;
-    margin-bottom: 40px;
-}
-
-.testimonial-item {
-    background-color: rgba(255, 255, 255, 0.1);
-    padding: 20px;
-    margin: 20px 0;
+.download-badge {
+    height: 54px;
+    width: auto;
+    display: block;
     border-radius: 10px;
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
 }
 
-.testimonial-item h3 {
-    font-size: 24px;
-    margin-bottom: 10px;
-}
-
-.testimonial-item p {
-    font-size: 16px;
+@media (max-width: 480px) {
+    .download-badge {
+        height: 48px;
+    }
 }
 
 /* About us section styles */
@@ -311,32 +260,4 @@ footer {
     }
 }
 
-/* Download section styles */
-#download {
-    background-color: #fff;
-    padding: 60px 20px;
-    text-align: center;
-    border-radius: 10px;
-    margin: 20px 0;
-}
 
-#download h2 {
-    font-size: 36px;
-    margin-bottom: 20px;
-    color: #1f7a1f;
-}
-
-#download p {
-    font-size: 18px;
-    margin-bottom: 20px;
-}
-
-.playstore-image {
-    width: 200px;
-    margin: 10px;
-    transition: transform 0.3s;
-}
-
-.playstore-image:hover {
-    transform: scale(1.1);
-}
