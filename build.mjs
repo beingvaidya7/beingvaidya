@@ -65,6 +65,37 @@ function inferCategory(rawCat, title) {
   return rawCat ? String(rawCat).trim() : 'Updates';
 }
 
+function parseDynamicDateMs(val) {
+  if (val == null) return 0;
+  if (typeof val === 'number') {
+    if (val > 1e12) return val;
+    if (val > 1e9) return val * 1000;
+    return 0;
+  }
+  const s = String(val).trim();
+  if (!s) return 0;
+  if (/^\d+$/.test(s)) {
+    const n = Number(s);
+    if (n > 1e12) return n;
+    if (n > 1e9) return n * 1000;
+  }
+  // dd-MM-yyyy [HH:mm[:ss]] or dd/MM/yyyy [HH:mm[:ss]]
+  const dmy = s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+  if (dmy) {
+    const day = Number(dmy[1]);
+    const mon = Number(dmy[2]) - 1;
+    const year = Number(dmy[3]);
+    const hr = Number(dmy[4] || 0);
+    const min = Number(dmy[5] || 0);
+    const sec = Number(dmy[6] || 0);
+    // Treat stored local IST time accurately
+    const dt = new Date(Date.UTC(year, mon, day, hr, min, sec) - 5.5 * 3600 * 1000);
+    if (!Number.isNaN(dt.getTime())) return dt.getTime();
+  }
+  const parsed = Date.parse(s);
+  return Number.isNaN(parsed) ? 0 : parsed;
+}
+
 function extractDateMs(data) {
   const keys = [
     'postDateTime',
@@ -80,18 +111,24 @@ function extractDateMs(data) {
     'dateTime',
   ];
   for (const k of keys) {
-    const val = data?.[k];
-    if (val == null) continue;
-    if (typeof val === 'number') {
-      return val < 1e12 ? val * 1000 : val;
+    if (data && Object.prototype.hasOwnProperty.call(data, k)) {
+      const ms = parseDynamicDateMs(data[k]);
+      if (ms > 0) return ms;
     }
-    const parsed = Date.parse(String(val));
-    if (!Number.isNaN(parsed)) return parsed;
   }
-  return Date.now();
+  if (data && typeof data === 'object') {
+    for (const v of Object.values(data)) {
+      if (v && typeof v === 'object') {
+        const ms = extractDateMs(v);
+        if (ms > 0) return ms;
+      }
+    }
+  }
+  return 0;
 }
 
 function formatDate(ms) {
+  if (!ms || ms <= 0) return 'Recent';
   try {
     return new Date(ms).toLocaleString('en-IN', {
       timeZone: 'Asia/Kolkata',
@@ -121,7 +158,9 @@ async function fetchJson(url) {
 function normalizeCollection(raw, defaultCat) {
   if (!raw || typeof raw !== 'object') return [];
   const list = [];
+  let order = 0;
   for (const [id, data] of Object.entries(raw)) {
+    order++;
     if (!data || typeof data !== 'object') continue;
     const title = String(data.name || data.title || '').trim();
     if (!title) continue;
@@ -132,6 +171,7 @@ function normalizeCollection(raw, defaultCat) {
     const dateMs = extractDateMs(data);
     list.push({
       id,
+      order,
       slug: slugify(title, id),
       title,
       description,
@@ -139,10 +179,10 @@ function normalizeCollection(raw, defaultCat) {
       externalLink,
       category,
       dateMs,
-      isoDate: new Date(dateMs).toISOString(),
+      isoDate: dateMs > 0 ? new Date(dateMs).toISOString() : new Date().toISOString(),
     });
   }
-  list.sort((a, b) => b.dateMs - a.dateMs);
+  list.sort((a, b) => (b.dateMs - a.dateMs) || (b.order - a.order));
   return list;
 }
 
