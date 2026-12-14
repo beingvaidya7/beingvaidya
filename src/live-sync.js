@@ -152,15 +152,31 @@ function formatLiveDateTime(item) {
       card.setAttribute('data-category', cat.toLowerCase());
       const safeLink = item.drive_link || item.url || 'https://play.google.com/store/apps/details?id=com.beingvaidya.beingvaidya';
       const dateLabel = formatLiveDateTime(item);
+      const baseRoute =
+        feedType === 'jobs' ? '/jobs/' : feedType === 'events' ? '/events/' : '/updates/';
+      const slugBase = title
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 60);
+      const shortId = id.toLowerCase().replace(/[^a-z0-9]/g, '').slice(-6);
+      const slug = slugBase ? `${slugBase}-${shortId || 'item'}` : `post-${shortId || 'item'}`;
+      const detailUrl = `${baseRoute}${slug}/`;
+      const fullShareUrl = `https://beingvaidya.com${detailUrl}`;
       card.innerHTML = `
-        ${item.img_url ? `<img src="${item.img_url}" alt="${title.replace(/"/g, '&quot;')}" class="card-img" loading="lazy">` : ''}
+        ${item.img_url ? `<a href="${detailUrl}"><img src="${item.img_url}" alt="${title.replace(/"/g, '&quot;')}" class="card-img" loading="lazy"></a>` : ''}
         <div class="card-body">
           <span class="tag">${cat}</span>
-          <h3 class="card-title">${title}</h3>
+          <h3 class="card-title"><a href="${detailUrl}">${title}</a></h3>
           <p class="card-desc">${desc.slice(0, 140)}${desc.length > 140 ? '...' : ''}</p>
           <div class="card-meta">
             <span>${dateLabel}</span>
-            <a href="${safeLink}" target="_blank" rel="noopener noreferrer" class="card-link">View Details &rarr;</a>
+            <div class="card-actions">
+              <button type="button" class="card-share-btn" data-native-share data-share-url="${fullShareUrl}" data-share-title="${title.replace(/"/g, '&quot;')}">
+                <i class="fas fa-share-alt"></i> Share
+              </button>
+              <a href="${detailUrl}" class="card-link">Read More &rarr;</a>
+            </div>
           </div>
         </div>
       `;
