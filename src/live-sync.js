@@ -143,6 +143,7 @@ function formatLiveDateTime(item) {
       container.innerHTML = '';
     }
 
+    const fragment = document.createDocumentFragment();
     for (const [id, item] of entries) {
       const title = String(item.name || '').trim();
       const desc = String(item.description || '').trim();
@@ -185,8 +186,9 @@ function formatLiveDateTime(item) {
           </div>
         </div>
       `;
-      container.prepend(card);
+      fragment.appendChild(card);
     }
+    container.prepend(fragment);
   } catch (_) {
     // Static build content remains visible
   }
