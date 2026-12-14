@@ -72,7 +72,7 @@ function parseDynamicDateMs(val) {
     if (val > 1e9) return val * 1000;
     return 0;
   }
-  const s = String(val).trim();
+  const s = String(val).replace(/[\u202f\u00a0]/g, ' ').trim();
   if (!s) return 0;
   if (/^\d+$/.test(s)) {
     const n = Number(s);
@@ -144,15 +144,28 @@ function formatDate(ms) {
   }
 }
 
-async function fetchJson(url) {
-  try {
-    const res = await fetch(url);
-    if (!res.ok) return null;
-    return await res.json();
-  } catch (err) {
-    console.warn(`Warning: Failed fetching ${url}:`, err.message);
-    return null;
+async function fetchJson(url, retries = 3) {
+  for (let attempt = 1; attempt <= retries; attempt++) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 15000);
+      const res = await fetch(url, {
+        signal: controller.signal,
+        headers: { Accept: 'application/json' },
+      });
+      clearTimeout(timer);
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status} ${res.statusText}`);
+      }
+      return await res.json();
+    } catch (err) {
+      console.warn(`Attempt ${attempt}/${retries} failed for ${url}:`, err.message);
+      if (attempt < retries) {
+        await new Promise((r) => setTimeout(r, 1000 * attempt));
+      }
+    }
   }
+  return null;
 }
 
 function normalizeCollection(raw, defaultCat) {
@@ -355,12 +368,33 @@ async function build() {
   fs.copyFileSync(path.join(ROOT, 'src', 'styles.css'), path.join(DIST, 'styles.css'));
   fs.copyFileSync(path.join(ROOT, 'src', 'live-sync.js'), path.join(DIST, 'live-sync.js'));
 
-  // Fetch live data from Firebase RTDB
-  const [rawPosts, rawJobs, rawEventBanner] = await Promise.all([
-    fetchJson(`${RTDB_BASE}/posts.json`),
-    fetchJson(`${RTDB_BASE}/jobs.json`),
+  // Fetch live data from Firebase RTDB (key-ordered last N for fast, reliable Netlify builds)
+  const [fetchedPosts, fetchedJobs, fetchedEventBanner] = await Promise.all([
+    fetchJson(`${RTDB_BASE}/posts.json?orderBy=%22$key%22&limitToLast=250`),
+    fetchJson(`${RTDB_BASE}/jobs.json?orderBy=%22$key%22&limitToLast=100`),
     fetchJson(`${RTDB_BASE}/app_config/explore_event_banner.json`),
   ]);
+
+  const cacheFile = path.join(ROOT, 'data', 'fallback-cache.json');
+  let cache = {};
+  if (fs.existsSync(cacheFile)) {
+    try {
+      cache = JSON.parse(fs.readFileSync(cacheFile, 'utf8'));
+    } catch (_) {}
+  }
+
+  const rawPosts = fetchedPosts || cache.rawPosts || null;
+  const rawJobs = fetchedJobs || cache.rawJobs || null;
+  const rawEventBanner = fetchedEventBanner ?? cache.rawEventBanner ?? null;
+
+  if (fetchedPosts || fetchedJobs) {
+    ensureDir(path.dirname(cacheFile));
+    fs.writeFileSync(
+      cacheFile,
+      JSON.stringify({ rawPosts, rawJobs, rawEventBanner }),
+      'utf8'
+    );
+  }
 
   const allPosts = normalizeCollection(rawPosts, null);
   const explicitJobs = normalizeCollection(rawJobs, 'Jobs');
@@ -472,7 +506,7 @@ async function build() {
             </div>
             <a href="/updates/" class="btn btn-outline-green">View All Updates &rarr;</a>
           </div>
-          <div class="grid-3">
+          <div class="grid-3" data-live-feed="updates" data-live-limit="6">
             ${latestUpdates.length
         ? latestUpdates.map((p) => renderPostCard(p, '/updates/')).join('')
         : '<p>Check back soon for the latest Ayurveda updates.</p>'
@@ -522,7 +556,7 @@ async function build() {
                   </div>
                   <a href="/jobs/" class="btn btn-outline-green">All Jobs &rarr;</a>
                 </div>
-                <div class="grid-3">
+                <div class="grid-3" data-live-feed="jobs" data-live-limit="3">
                   ${latestJobs.map((j) => renderPostCard(j, '/jobs/')).join('')}
                 </div>
               </div>

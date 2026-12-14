@@ -88,7 +88,7 @@ function formatLiveDateTime(item) {
       ms = val < 1e12 ? val * 1000 : val;
       break;
     }
-    const parsed = Date.parse(String(val));
+    const parsed = Date.parse(String(val).replace(/[\u202f\u00a0]/g, ' ').trim());
     if (!Number.isNaN(parsed)) {
       ms = parsed;
       break;
@@ -115,6 +115,7 @@ function formatLiveDateTime(item) {
   if (!container) return;
 
   const feedType = container.getAttribute('data-live-feed'); // 'updates' | 'events' | 'jobs'
+  const limit = Number(container.getAttribute('data-live-limit') || 50);
   const existingIds = new Set(
     Array.from(container.querySelectorAll('[data-post-id]')).map((el) =>
       el.getAttribute('data-post-id')
@@ -124,8 +125,8 @@ function formatLiveDateTime(item) {
   try {
     const endpoint =
       feedType === 'jobs'
-        ? 'https://beingvaidya-1f663-default-rtdb.firebaseio.com/jobs.json'
-        : 'https://beingvaidya-1f663-default-rtdb.firebaseio.com/posts.json';
+        ? 'https://beingvaidya-1f663-default-rtdb.firebaseio.com/jobs.json?orderBy=%22$key%22&limitToLast=100'
+        : 'https://beingvaidya-1f663-default-rtdb.firebaseio.com/posts.json?orderBy=%22$key%22&limitToLast=150';
 
     const res = await fetch(endpoint);
     if (!res.ok) return;
@@ -135,8 +136,12 @@ function formatLiveDateTime(item) {
     const entries = Object.entries(data)
       .filter(([, v]) => v && typeof v === 'object' && v.name)
       .filter(([id]) => !existingIds.has(id))
-      .slice(-6)
+      .slice(-limit)
       .reverse();
+
+    if (entries.length > 0 && existingIds.size === 0) {
+      container.innerHTML = '';
+    }
 
     for (const [id, item] of entries) {
       const title = String(item.name || '').trim();
