@@ -75,6 +75,40 @@ if (filterBar) {
   });
 }
 
+function formatLiveDateTime(item) {
+  const keys = [
+    'postDateTime', 'post_date_time', 'postDate', 'postedOn',
+    'timestamp', 'createdAt', 'created_at', 'date', 'time', 'datetime', 'dateTime'
+  ];
+  let ms = Date.now();
+  for (const k of keys) {
+    const val = item && item[k];
+    if (val == null) continue;
+    if (typeof val === 'number') {
+      ms = val < 1e12 ? val * 1000 : val;
+      break;
+    }
+    const parsed = Date.parse(String(val));
+    if (!Number.isNaN(parsed)) {
+      ms = parsed;
+      break;
+    }
+  }
+  try {
+    return new Date(ms).toLocaleString('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    });
+  } catch (_) {
+    return 'Just now';
+  }
+}
+
 // Live sync for newly added Firebase RTDB items between static rebuilds
 (async function syncLatestUpdates() {
   const container = document.querySelector('[data-live-feed]');
@@ -117,6 +151,7 @@ if (filterBar) {
       card.setAttribute('data-post-id', id);
       card.setAttribute('data-category', cat.toLowerCase());
       const safeLink = item.drive_link || item.url || 'https://play.google.com/store/apps/details?id=com.beingvaidya.beingvaidya';
+      const dateLabel = formatLiveDateTime(item);
       card.innerHTML = `
         ${item.img_url ? `<img src="${item.img_url}" alt="${title.replace(/"/g, '&quot;')}" class="card-img" loading="lazy">` : ''}
         <div class="card-body">
@@ -124,7 +159,7 @@ if (filterBar) {
           <h3 class="card-title">${title}</h3>
           <p class="card-desc">${desc.slice(0, 140)}${desc.length > 140 ? '...' : ''}</p>
           <div class="card-meta">
-            <span>Live Update</span>
+            <span>${dateLabel}</span>
             <a href="${safeLink}" target="_blank" rel="noopener noreferrer" class="card-link">View Details &rarr;</a>
           </div>
         </div>

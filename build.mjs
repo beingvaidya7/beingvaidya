@@ -93,10 +93,14 @@ function extractDateMs(data) {
 
 function formatDate(ms) {
   try {
-    return new Date(ms).toLocaleDateString('en-IN', {
+    return new Date(ms).toLocaleString('en-IN', {
+      timeZone: 'Asia/Kolkata',
       year: 'numeric',
       month: 'short',
       day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
     });
   } catch {
     return '';
